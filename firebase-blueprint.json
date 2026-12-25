@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privat warga CahayaCity (berisi PII terisolasi khusus pemilik/admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "district": { "type": "string", "maxLength": 60 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["warga", "petugas", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "phone", "district", "photoUrl", "role", "createdAt", "updatedAt"]
+    },
+    "CivicReport": {
+      "title": "CivicReport",
+      "description": "Laporan layanan publik warga yang transparan (tanpa PII email/telepon).",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ticketCode": { "type": "string", "maxLength": 20, "pattern": "^CC-[A-Z0-9]{6,12}$" },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 200 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "photoDataUrl": { "type": "string", "maxLength": 200000 },
+        "urgency": { "type": "string", "enum": ["RENDAH", "SEDANG", "TINGGI", "KRITIS"] },
+        "preferredGender": { "type": "string", "enum": ["Bebas", "Pria", "Wanita"] },
+        "status": { "type": "string", "enum": ["Menunggu", "Diproses", "Selesai", "Darurat"] },
+        "assignedUnit": { "type": "string", "maxLength": 80 },
+        "aiSummary": { "type": "string", "maxLength": 500 },
+        "aiResponseMin": { "type": "number" },
+        "scheduledDate": { "type": "string", "maxLength": 30 },
+        "scheduledTime": { "type": "string", "maxLength": 10 },
+        "checksumSha256": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "ticketCode",
+        "category",
+        "title",
+        "description",
+        "district",
+        "address",
+        "lat",
+        "lng",
+        "photoDataUrl",
+        "urgency",
+        "preferredGender",
+        "status",
+        "assignedUnit",
+        "aiSummary",
+        "aiResponseMin",
+        "scheduledDate",
+        "scheduledTime",
+        "checksumSha256",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReportComment": {
+      "title": "ReportComment",
+      "description": "Pesan tindak lanjut dan koordinasi transparan pada laporan warga.",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["warga", "petugas", "admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reportId", "authorId", "authorName", "role", "text", "createdAt"]
+    },
+    "CitizenNotification": {
+      "title": "CitizenNotification",
+      "description": "Notifikasi push real-time privat per pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "type": { "type": "string", "enum": ["info", "warning", "emergency", "success"] },
+        "reportId": { "type": "string", "maxLength": 128 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "type", "reportId", "read", "createdAt"]
+    },
+    "SecurityAuditLog": {
+      "title": "SecurityAuditLog",
+      "description": "Jejak audit keamanan append-only untuk modul keamanan tingkat lanjut.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "resourceType": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "resourceId": { "type": "string", "maxLength": 128 },
+        "checksum": { "type": "string", "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "resourceType", "resourceId", "checksum", "severity", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privat warga terisolasi PII"
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CivicReport" },
+      "description": "Laporan layanan publik warga yang transparan"
+    },
+    "/reports/{reportId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ReportComment" },
+      "description": "Diskusi tindak lanjut pada setiap laporan"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/CitizenNotification" },
+      "description": "Notifikasi real-time privat milik warga"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SecurityAuditLog" },
+      "description": "Log audit keamanan append-only"
+    },
+    "/admins/{userId}": {
+      "schema": "AdminMarker",
+      "description": "Daftar UID administrator kota yang dikelola dari konsol"
+    }
+  }
+}

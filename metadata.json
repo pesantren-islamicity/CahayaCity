@@ -1,0 +1,6 @@
+{
+  "name": "CahayaCity",
+  "description": "Platform superaplikasi kota pintar CahayaCity untuk integrasi layanan publik, pelaporan warga transparan berbasis foto & GPS, peta interaktif, analitik real-time, keamanan tingkat lanjut, prediksi kemacetan AI, dan penanganan darurat otomatis 24/7.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

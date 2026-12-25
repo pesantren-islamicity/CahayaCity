@@ -1,0 +1,243 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'pesantren.islamicity@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'phone', 'district', 'photoUrl', 'role', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'district', 'photoUrl', 'role', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 32
+        && data.district is string && data.district.size() <= 60
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.role in ['warga', 'petugas', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'ticketCode', 'category', 'title', 'description',
+          'district', 'address', 'lat', 'lng', 'photoDataUrl', 'urgency',
+          'preferredGender', 'status', 'assignedUnit', 'aiSummary', 'aiResponseMin',
+          'scheduledDate', 'scheduledTime', 'checksumSha256', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'ticketCode', 'category', 'title', 'description',
+          'district', 'address', 'lat', 'lng', 'photoDataUrl', 'urgency',
+          'preferredGender', 'status', 'assignedUnit', 'aiSummary', 'aiResponseMin',
+          'scheduledDate', 'scheduledTime', 'checksumSha256', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.ticketCode is string && data.ticketCode.size() <= 20 && data.ticketCode.matches('^CC-[A-Z0-9]{6,12}$')
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 1500
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 60
+        && data.address is string && data.address.size() <= 200
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.photoDataUrl is string && data.photoDataUrl.size() <= 200000
+        && data.urgency in ['RENDAH', 'SEDANG', 'TINGGI', 'KRITIS']
+        && data.preferredGender in ['Bebas', 'Pria', 'Wanita']
+        && data.status in ['Menunggu', 'Diproses', 'Selesai', 'Darurat']
+        && data.assignedUnit is string && data.assignedUnit.size() <= 80
+        && data.aiSummary is string && data.aiSummary.size() <= 500
+        && data.aiResponseMin is number && data.aiResponseMin >= 1 && data.aiResponseMin <= 1440
+        && data.scheduledDate is string && data.scheduledDate.size() <= 30
+        && data.scheduledTime is string && data.scheduledTime.size() <= 10
+        && data.checksumSha256 is string && data.checksumSha256.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['reportId', 'authorId', 'authorName', 'role', 'text', 'createdAt'])
+        && data.keys().hasOnly(['reportId', 'authorId', 'authorName', 'role', 'text', 'createdAt'])
+        && isValidId(data.reportId)
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.role in ['warga', 'petugas', 'admin']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'message', 'type', 'reportId', 'read', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'message', 'type', 'reportId', 'read', 'createdAt'])
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
+        && data.type in ['info', 'warning', 'emergency', 'success']
+        && data.reportId is string && data.reportId.size() <= 128
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['userId', 'action', 'resourceType', 'resourceId', 'checksum', 'severity', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'action', 'resourceType', 'resourceId', 'checksum', 'severity', 'createdAt'])
+        && isValidId(data.userId)
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && data.resourceType is string && data.resourceType.size() >= 2 && data.resourceType.size() <= 40
+        && data.resourceId is string && data.resourceId.size() <= 128
+        && data.checksum is string && data.checksum.size() <= 64
+        && data.severity in ['LOW', 'MEDIUM', 'HIGH']
+        && data.createdAt is timestamp;
+    }
+
+    // /admins/{userId} - console-managed RBAC registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // /users/{userId} - strictly isolated PII profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'warga'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'district', 'photoUrl', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // /reports/{reportId} - transparent public citizen reports (no PII)
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId);
+      allow list: if true;
+      allow create: if isValidId(reportId)
+        && isVerifiedUser()
+        && isValidReport(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reportId)
+        && isVerifiedUser()
+        && isValidReport(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().ticketCode == existing().ticketCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status != 'Selesai'
+            && existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'address', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(reportId)
+        && isVerifiedUser()
+        && (isAdmin() || (existing().authorId == request.auth.uid && existing().status != 'Selesai'));
+
+      // /reports/{reportId}/comments/{commentId} - Master Gate
+      match /comments/{commentId} {
+        allow get: if isValidId(reportId) && isValidId(commentId);
+        allow list: if isValidId(reportId);
+        allow create: if isValidId(reportId)
+          && isValidId(commentId)
+          && isVerifiedUser()
+          && isValidComment(incoming())
+          && incoming().reportId == reportId
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && (incoming().role == 'warga' || isAdmin())
+          && exists(/databases/$(database)/documents/reports/$(reportId));
+        allow update: if false;
+        allow delete: if isValidId(reportId) && isValidId(commentId) && isAdmin();
+      }
+    }
+
+    // /notifications/{notifId} - private per-user notifications
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(notifId)
+        && isVerifiedUser()
+        && isValidNotification(incoming())
+        && (incoming().userId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(notifId)
+        && isVerifiedUser()
+        && isValidNotification(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notifId)
+        && isVerifiedUser()
+        && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // /auditLogs/{logId} - append-only security audit trail
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(logId)
+        && isVerifiedUser()
+        && isValidAuditLog(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
